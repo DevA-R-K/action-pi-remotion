@@ -1,0 +1,28 @@
+name: car-prev
+on:
+  push:
+    branches: [car-prev-tmp]
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: System libs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libdbus-1-3 libatk1.0-0 libgbm-dev libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libatk-bridge2.0-0 libpango-1.0-0 libcairo2 libcups2 >/dev/null
+      - run: npm ci --no-audit --no-fund
+      - run: npx remotion browser ensure
+      - run: |
+          npx remotion bundle src/index.ts --out-dir=bundle
+          mkdir out; for f in 0 1 2 3; do npx remotion still bundle CarPreview out/v$f.jpg --frame=$f --gl=swangle --jpeg-quality=85; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prev
+          path: out/
+          retention-days: 1
